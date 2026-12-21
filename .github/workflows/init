@@ -14,13 +14,22 @@ cp -rn $new_snek_name/* .
 cp -rn $new_snek_name/.?* .
 rm -rf $new_snek_name/
 
-echo "Replacing Laravel Mix with esbuild"
+echo "Replacing Bun/Mix asset setup with esbuild"
 rm -f src/js/app.js
+rm -f src/css/app.scss
 rm -f webpack.mix.js
-sed -i 's/Lucky::AssetHelpers.load_manifest "public\/mix-manifest.json"/Lucky::AssetHelpers.load_manifest "public\/manifest.json"/g' src/app.cr
+sed -i 's/Lucky::AssetHelpers.load_manifest(from: :bun)/Lucky::AssetHelpers.load_manifest("public\/manifest.json", from: :mix)/g' src/app.cr
+sed -i 's/Lucky::AssetHelpers.load_manifest "public\/mix-manifest.json"/Lucky::AssetHelpers.load_manifest("public\/manifest.json", from: :mix)/g' src/app.cr
 
 echo "Touching up app to work with docker postgres"
-sed -i '/^lucky db.create/i docker-compose up -d postgres' script/setup
+if [ -f script/setup.cr ]; then
+  sed -i 's/Installing Bun dependencies/Installing Yarn dependencies/g' script/setup.cr
+  sed -i 's/run_command "bun", "install", "--no-progress"/run_command "yarn", "install", "--no-progress"/g' script/setup.cr
+  sed -i 's/run_command "bun", "run", "build"/run_command "yarn", "prod"/g' script/setup.cr
+  sed -i '/run_command "lucky", "db.setup"/i run_command "docker", "compose", "up", "-d", "postgres"' script/setup.cr
+elif [ -f script/setup ]; then
+  sed -i '/^lucky db.create/i docker compose up -d postgres' script/setup
+fi
 sed -i 's/horseshoe/'$new_snek_name'/g' docker-compose.yml
 rm -rf ./docker/
 

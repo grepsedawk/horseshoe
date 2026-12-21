@@ -6,6 +6,8 @@ This template is special because it bootstraps `lucky init` in order to provide
 a fresh, current copy of a lucky app, with quality of life adjustments played
 over the lucky base app.
 
+See the [example branch](https://github.com/grepsedawk/horseshoe/tree/example) for a generated app.
+
 ## What is added?
 
 - [esbuild](https://esbuild.github.io/), which is way (up to 1000x) faster than webpack
