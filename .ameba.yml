@@ -1,0 +1,7 @@
+Excluded:
+  - bin
+  - lib
+
+Lint/SpecFilename:
+  Excluded:
+    - spec/setup/**

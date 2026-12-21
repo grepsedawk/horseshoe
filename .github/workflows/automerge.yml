@@ -1,5 +1,7 @@
 name: Auto-merge
 
+# Rebase-merges Dependabot minor and patch updates once CI passes.
+# workflow_run runs from the default branch with a write token.
 on:
   workflow_run:
     types:
@@ -8,15 +10,37 @@ on:
       - 'Lucky App CI'
       - 'lucky init'
 
+permissions:
+  contents: write
+  pull-requests: write
+
 jobs:
   auto_merge:
     name: Auto-merge
     runs-on: ubuntu-latest
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.actor.login == 'dependabot[bot]' &&
+      startsWith(github.event.workflow_run.head_branch, 'dependabot/')
     steps:
-      - if: ${{ github.event.workflow_run.conclusion == 'success' }}
-        name: Auto-merge
-        uses: ridedott/merge-me-action@v2
-        with:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PRESET: DEPENDABOT_MINOR
-          MERGE_METHOD: REBASE
+      - name: Merge minor and patch updates
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          pr=$(gh pr list --head "$BRANCH" --state open --json number,headRefOid \
+            --jq ".[] | select(.headRefOid == \"$HEAD_SHA\") | .number")
+          if [ -z "$pr" ]; then
+            echo "No open pull request at $HEAD_SHA"
+            exit 0
+          fi
+          types=$(gh pr view "$pr" --json commits --jq '.commits[].messageBody' \
+            | sed -n 's/.*update-type: version-update:semver-\([a-z]*\).*/\1/p' | sort -u)
+          echo "Update types: ${types:-none}"
+          if [ -z "$types" ] || echo "$types" | grep -qv -E '^(minor|patch)$'; then
+            echo "Skipping: not a minor or patch update"
+            exit 0
+          fi
+          gh pr merge "$pr" --rebase --match-head-commit "$HEAD_SHA"
