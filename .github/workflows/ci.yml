@@ -77,12 +77,15 @@ jobs:
         with:
           crystal: ${{ matrix.crystal_version }}
 
-      - name: Set up Yarn cache
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Set up Bun cache
         uses: actions/cache@v6
-        id: yarn-cache
         with:
-          path: "**/node_modules"
-          key: ${{ runner.os }}-modules-${{ hashFiles('**/yarn.lock') }}
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('**/bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
 
       - name: Set up Crystal cache
         uses: actions/cache@v6
@@ -100,12 +103,11 @@ jobs:
         if: steps.crystal-cache.outputs.cache-hit != 'true'
         run: shards check || shards install
 
-      - name: Install yarn packages
-        if: steps.yarn-cache.outputs.cache-hit != 'true'
-        run: yarn install --frozen-lockfile --no-progress
+      - name: Install bun packages
+        run: bun install --frozen-lockfile
 
       - name: Compile assets
-        run: yarn prod
+        run: bun run prod
 
       - name: Run tests
         run: crystal spec
