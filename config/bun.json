@@ -1,0 +1,6 @@
+{
+  "plugins": {
+    "css": ["config/bun/tailwind.js"],
+    "js": ["aliases", "jsGlobs"]
+  }
+}

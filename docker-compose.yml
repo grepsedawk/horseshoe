@@ -4,12 +4,13 @@ services:
     environment:
       - POSTGRES_PASSWORD=postgres
     ports:
-      - target: 5432
-        published: 5432
+      - 5432:5432
+    healthcheck:
+      test: pg_isready -U postgres
+      interval: 1s
+      retries: 30
     volumes:
-      - type: volume
-        source: postgres_data_horseshoe
-        target: /var/lib/postgresql
+      - postgres_data_horseshoe:/var/lib/postgresql
 
 volumes:
   postgres_data_horseshoe:

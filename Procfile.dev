@@ -1,5 +1,4 @@
-system_check: crystal script/system_check.cr && sleep 100000
+system_check: crystal script/system_check.cr
 web: lucky watch --reload-browser
-js_assets: yarn dev:js
-css_assets: yarn dev:css
+assets: bun run dev
 docker: docker compose up postgres

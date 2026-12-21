@@ -4,50 +4,55 @@ set -euo pipefail
 
 repo_slug="${GITHUB_REPOSITORY:-$(basename "$PWD")}"
 only_repo="${repo_slug##*/}"
-new_snek_name=$(echo "$only_repo" | sed 's/[-.]/_/g' | awk '{print tolower($0)}')
+app_name=$(echo "$only_repo" | sed 's/[-.]/_/g' | awk '{print tolower($0)}')
 
-echo "🔮Initializing via: lucky init"
-lucky init.custom "$new_snek_name"
+echo "Initializing via: lucky init"
+lucky init.custom "$app_name"
 
 echo "Merging template with lucky init"
-rm -rf "$new_snek_name/.git"
-cp "$new_snek_name/README.md" .
-cp -r --update=none "$new_snek_name/." .
-rm -rf "$new_snek_name"
+rm -rf "$app_name/.git"
+cp -r --update=none "$app_name/." .
+rm -rf "$app_name"
 
-echo "Replacing default asset pipeline with esbuild"
-rm -f src/js/app.js src/css/app.scss webpack.mix.js config/bun.json public/bun-manifest.json bun.lock bun.lockb
-if [ -f src/app.cr ]; then
-  sed -i 's/Lucky::AssetHelpers\.load_manifest.*/Lucky::AssetHelpers.load_manifest "public\/manifest.json", from: :mix/' src/app.cr
-  crystal tool format src/app.cr
-fi
-
-echo "Touching up app to work with docker postgres"
-if [ -f script/setup ]; then
-  sed -i '/^lucky db.create/i docker compose up -d postgres' script/setup
-elif [ -f script/setup.cr ]; then
-  sed -i 's/Installing Bun dependencies/Installing Yarn dependencies/' script/setup.cr
-  sed -i 's/run_command "bun", "install", "--no-progress"/run_command "yarn", "install", "--no-progress"/' script/setup.cr
-  sed -i 's/run_command "bun", "run", "build"/run_command "yarn", "prod"/' script/setup.cr
-  sed -i '/run_command "lucky", "db.setup"/i run_command "docker", "compose", "up", "-d", "postgres"' script/setup.cr
-fi
-if [ -f script/system_check.cr ]; then
-  sed -i 's/command_not_found "bun"/command_not_found "yarn"/' script/system_check.cr
-  sed -i 's|Bun is not installed\\n  See https://bun.sh/ for install instructions.|Yarn is not installed\\n  See https://yarnpkg.com/ for install instructions.|' script/system_check.cr
-fi
-sed -i "s/horseshoe/${new_snek_name}/g" docker-compose.yml
+echo "Using docker compose for postgres only"
+sed -i "s/horseshoe/${app_name}/g" docker-compose.yml
 rm -rf ./docker/
+sed -i '/run_command "lucky", "db.setup"/i run_command "docker", "compose", "up", "-d", "--wait", "postgres"' script/setup.cr
 
-echo "Adding changes to shard.yml"
+echo "Adding ameba to shard.yml"
 if ! grep -q 'crystal-ameba/ameba' shard.yml; then
-  if grep -q '^development_dependencies:' shard.yml; then
-    sed -i '/^development_dependencies:/a \ \ ameba:\n\ \ \ \ github: crystal-ameba/ameba' shard.yml
-  else
-    printf '\ndevelopment_dependencies:\n  ameba:\n    github: crystal-ameba/ameba\n' >> shard.yml
-  fi
+  sed -i '/^development_dependencies:/a \ \ ameba:\n\ \ \ \ github: crystal-ameba/ameba' shard.yml
 fi
-sed -i "s/^  ${new_snek_name}:/  app:/" shard.yml
+sed -i "s/^  ${app_name}:/  app:/" shard.yml
+
+echo "Installing shards and fixing lint in the generated code"
+shards install
+crystal build lib/ameba/bin/ameba.cr -o bin/ameba
+bin/ameba --fix || true
+crystal tool format
+
+echo "Writing README"
+cat > README.md <<EOF
+# ${only_repo}
+
+A [Lucky](https://luckyframework.org) app made from [horseshoe](https://github.com/grepsedawk/horseshoe).
+
+## Setup
+
+Needs [Crystal](https://crystal-lang.org/install/), [Bun](https://bun.sh), and Docker.
+
+\`\`\`sh
+crystal script/setup.cr && lucky dev
+\`\`\`
+
+## Tests
+
+\`\`\`sh
+crystal spec
+\`\`\`
+EOF
 
 echo "Removing install specific files"
+rm -f LICENSE
 rm -f .github/workflows/init.yml
 rm -f .github/workflows/init
