@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v3.5.3
+        uses: actions/checkout@v6
 
       - name: Add README Progress
         run: |
@@ -21,7 +21,7 @@ jobs:
       - uses: grepsedawk/force-push-changes@v0.1.0
 
       - name: Install Crystal
-        uses: crystal-lang/install-crystal@v1.8.0
+        uses: crystal-lang/install-crystal@v1
 
       - name: Add README Progress
         run: |
@@ -32,12 +32,14 @@ jobs:
       - name: Install Lucky
         run: |
           cd /tmp
+          rm -rf lucky_cli
           git clone https://github.com/luckyframework/lucky_cli
           cd lucky_cli
-          git checkout $(git describe --tags $(git rev-list --tags --max-count=1))
-          shards install
-          shards build
-          mv bin/lucky /usr/local/bin/
+          latest_tag=$(git tag --list 'v*' --sort=-v:refname | awk '!/-/ && !found { print; found=1 }')
+          git checkout "$latest_tag"
+          shards install --without-development
+          shards build --without-development
+          sudo mv bin/lucky /usr/local/bin/
 
       - name: Add README Progress
         run: |
@@ -50,30 +52,33 @@ jobs:
       - uses: grepsedawk/force-push-changes@v0.1.0
 
   clone-example:
-    if: github.repository == 'grepsedawk/horseshoe' && github.ref == 'refs/heads/main'
+    if: github.repository == 'grepsedawk/horseshoe'
 
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3.5.3
+      - uses: actions/checkout@v6
 
       - name: Install Crystal
-        uses: crystal-lang/install-crystal@v1.8.0
+        uses: crystal-lang/install-crystal@v1
 
       - name: Install Lucky
         run: |
           cd /tmp
+          rm -rf lucky_cli
           git clone https://github.com/luckyframework/lucky_cli
           cd lucky_cli
-          git checkout $(git describe --tags $(git rev-list --tags --max-count=1))
-          shards install
-          shards build
-          mv bin/lucky /usr/local/bin/
+          latest_tag=$(git tag --list 'v*' --sort=-v:refname | awk '!/-/ && !found { print; found=1 }')
+          git checkout "$latest_tag"
+          shards install --without-development
+          shards build --without-development
+          sudo mv bin/lucky /usr/local/bin/
 
       - run: .github/workflows/init
-      - run: git checkout -b example
+      - run: git checkout -B example
       - run: git add .
       - run: |
           git config user.email "${GITHUB_ACTOR}@users.noreply.github.com"
           git config user.name "${GITHUB_ACTOR}"
       - run: git commit -m "Demo Install"
-      - run: git push --force origin example
+      - if: github.ref == 'refs/heads/main'
+        run: git push --force origin example

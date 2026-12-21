@@ -1,32 +1,52 @@
 #!/usr/bin/env bash
 
-set -e
+set -euo pipefail
 
-only_repo=$(echo $GITHUB_REPOSITORY | cut -d'/' -f2)
-new_snek_name=$(echo $only_repo | sed 's/-/_/g' | sed 's/\./_/g' | awk '{print tolower($0)}')
+repo_slug="${GITHUB_REPOSITORY:-$(basename "$PWD")}"
+only_repo="${repo_slug##*/}"
+new_snek_name=$(echo "$only_repo" | sed 's/[-.]/_/g' | awk '{print tolower($0)}')
 
 echo "🔮Initializing via: lucky init"
-lucky init.custom $new_snek_name
+lucky init.custom "$new_snek_name"
 
 echo "Merging template with lucky init"
-cp $new_snek_name/README.md .
-cp -rn $new_snek_name/* .
-cp -rn $new_snek_name/.?* .
-rm -rf $new_snek_name/
+rm -rf "$new_snek_name/.git"
+cp "$new_snek_name/README.md" .
+cp -r --update=none "$new_snek_name/." .
+rm -rf "$new_snek_name"
 
-echo "Replacing Laravel Mix with esbuild"
-rm -f src/js/app.js
-rm -f webpack.mix.js
-sed -i 's/Lucky::AssetHelpers.load_manifest "public\/mix-manifest.json"/Lucky::AssetHelpers.load_manifest "public\/manifest.json"/g' src/app.cr
+echo "Replacing default asset pipeline with esbuild"
+rm -f src/js/app.js src/css/app.scss webpack.mix.js config/bun.json public/bun-manifest.json bun.lock bun.lockb
+if [ -f src/app.cr ]; then
+  sed -i 's/Lucky::AssetHelpers\.load_manifest.*/Lucky::AssetHelpers.load_manifest "public\/manifest.json", from: :mix/' src/app.cr
+  crystal tool format src/app.cr
+fi
 
 echo "Touching up app to work with docker postgres"
-sed -i '/^lucky db.create/i docker-compose up -d postgres' script/setup
-sed -i 's/horseshoe/'$new_snek_name'/g' docker-compose.yml
+if [ -f script/setup ]; then
+  sed -i '/^lucky db.create/i docker compose up -d postgres' script/setup
+elif [ -f script/setup.cr ]; then
+  sed -i 's/Installing Bun dependencies/Installing Yarn dependencies/' script/setup.cr
+  sed -i 's/run_command "bun", "install", "--no-progress"/run_command "yarn", "install", "--no-progress"/' script/setup.cr
+  sed -i 's/run_command "bun", "run", "build"/run_command "yarn", "prod"/' script/setup.cr
+  sed -i '/run_command "lucky", "db.setup"/i run_command "docker", "compose", "up", "-d", "postgres"' script/setup.cr
+fi
+if [ -f script/system_check.cr ]; then
+  sed -i 's/command_not_found "bun"/command_not_found "yarn"/' script/system_check.cr
+  sed -i 's|Bun is not installed\\n  See https://bun.sh/ for install instructions.|Yarn is not installed\\n  See https://yarnpkg.com/ for install instructions.|' script/system_check.cr
+fi
+sed -i "s/horseshoe/${new_snek_name}/g" docker-compose.yml
 rm -rf ./docker/
 
 echo "Adding changes to shard.yml"
-sed -i '/^development_dependencies:/a \ \ ameba:\n\ \ \ \ github: crystal-ameba/ameba' shard.yml
-sed -i "s/${new_snek_name}:/app:/" shard.yml
+if ! grep -q 'crystal-ameba/ameba' shard.yml; then
+  if grep -q '^development_dependencies:' shard.yml; then
+    sed -i '/^development_dependencies:/a \ \ ameba:\n\ \ \ \ github: crystal-ameba/ameba' shard.yml
+  else
+    printf '\ndevelopment_dependencies:\n  ameba:\n    github: crystal-ameba/ameba\n' >> shard.yml
+  fi
+fi
+sed -i "s/^  ${new_snek_name}:/  app:/" shard.yml
 
 echo "Removing install specific files"
 rm -f .github/workflows/init.yml

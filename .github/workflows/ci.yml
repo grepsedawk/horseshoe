@@ -8,9 +8,9 @@ jobs:
   CheckFormat:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3.5.3
+      - uses: actions/checkout@v6
 
-      - uses: oprypin/install-crystal@v1
+      - uses: crystal-lang/install-crystal@v1
         with:
           crystal: latest
 
@@ -18,7 +18,7 @@ jobs:
         run: crystal tool format --check
 
       - name: Set up Crystal cache
-        uses: actions/cache@v3.3.1
+        uses: actions/cache@v6
         id: crystal-cache
         with:
           path: |
@@ -31,7 +31,7 @@ jobs:
 
       - name: Install shards
         if: steps.crystal-cache.outputs.cache-hit != 'true'
-        run: shards check || shards install --ignore-crystal-version
+        run: shards check || shards install
 
       - name: Run ameba linter
         run: ./bin/ameba
@@ -41,9 +41,10 @@ jobs:
 
     env:
       LUCKY_ENV: test
+      DB_HOST: localhost
 
     strategy:
-      fail-fast: true
+      fail-fast: false
       matrix:
         crystal_version:
           - latest
@@ -53,9 +54,11 @@ jobs:
           - crystal_version: nightly
             experimental: true
 
+    continue-on-error: ${{ matrix.experimental }}
+
     services:
       postgres:
-        image: postgres:12-alpine
+        image: postgres:18-alpine
         env:
           POSTGRES_PASSWORD: postgres
         ports:
@@ -68,20 +71,21 @@ jobs:
           --health-retries 5
 
     steps:
-      - uses: actions/checkout@v3.5.3
+      - uses: actions/checkout@v6
 
-      - uses: oprypin/install-crystal@v1
+      - uses: crystal-lang/install-crystal@v1
         with:
           crystal: ${{ matrix.crystal_version }}
 
       - name: Set up Yarn cache
-        uses: actions/cache@v3.3.1
+        uses: actions/cache@v6
+        id: yarn-cache
         with:
           path: "**/node_modules"
           key: ${{ runner.os }}-modules-${{ hashFiles('**/yarn.lock') }}
 
       - name: Set up Crystal cache
-        uses: actions/cache@v3.3.1
+        uses: actions/cache@v6
         id: crystal-cache
         with:
           path: |
@@ -94,7 +98,7 @@ jobs:
 
       - name: Install shards
         if: steps.crystal-cache.outputs.cache-hit != 'true'
-        run: shards check || shards install --ignore-crystal-version
+        run: shards check || shards install
 
       - name: Install yarn packages
         if: steps.yarn-cache.outputs.cache-hit != 'true'
