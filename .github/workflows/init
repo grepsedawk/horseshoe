@@ -18,6 +18,7 @@ echo "Using docker compose for postgres only"
 sed -i "s/horseshoe/${app_name}/g" docker-compose.yml
 rm -rf ./docker/
 sed -i '/run_command "lucky", "db.setup"/i run_command "docker", "compose", "up", "-d", "--wait", "postgres"' script/setup.cr
+sed -i 's/200\.milliseconds/2.seconds/' spec/setup/configure_lucky_flow.cr
 
 echo "Adding ameba to shard.yml"
 if ! grep -q 'crystal-ameba/ameba' shard.yml; then
