@@ -19,6 +19,19 @@ sed -i "s/horseshoe/${app_name}/g" docker-compose.yml
 rm -rf ./docker/
 sed -i '/run_command "lucky", "db.setup"/i run_command "docker", "compose", "up", "-d", "--wait", "postgres"' script/setup.cr
 sed -i 's/200\.milliseconds/2.seconds/' spec/setup/configure_lucky_flow.cr
+cat >> spec/setup/configure_lucky_flow.cr <<'CRYSTAL'
+
+# Work around lucky_flow 0.10.2 navigating to about:blank before deleting cookies,
+# which leaves session cookies intact for the test server origin in modern ChromeDriver.
+class LuckyFlow::Selenium::Driver
+  def reset : Nil
+    @session.try do |session|
+      session.cookie_manager.delete_all_cookies
+      session.navigate_to("about:blank")
+    end
+  end
+end
+CRYSTAL
 
 echo "Adding ameba to shard.yml"
 if ! grep -q 'crystal-ameba/ameba' shard.yml; then
