@@ -5,3 +5,7 @@ Excluded:
 Lint/SpecFilename:
   Excluded:
     - spec/setup/**
+
+Lint/SignalTrap:
+  Excluded:
+    - src/start_server.cr
