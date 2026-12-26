@@ -1,0 +1,134 @@
+version: 2.0
+shards:
+  ameba:
+    git: https://github.com/crystal-ameba/ameba.git
+    version: 1.7.1
+
+  authentic:
+    git: https://github.com/luckyframework/authentic.git
+    version: 1.0.2
+
+  avram:
+    git: https://github.com/luckyframework/avram.git
+    version: 1.5.0
+
+  backtracer:
+    git: https://github.com/sija/backtracer.cr.git
+    version: 1.2.4
+
+  bindata:
+    git: https://github.com/spider-gazelle/bindata.git
+    version: 2.1.1
+
+  cadmium_transliterator:
+    git: https://github.com/cadmiumcr/transliterator.git
+    version: 0.1.0+git.commit.0dcedb98cbac7dd5827f204a0714b62f25c6515a
+
+  carbon:
+    git: https://github.com/luckyframework/carbon.git
+    version: 0.6.1
+
+  carbon_sendgrid_adapter:
+    git: https://github.com/luckyframework/carbon_sendgrid_adapter.git
+    version: 0.6.0
+
+  cry:
+    git: https://github.com/luckyframework/cry.git
+    version: 0.4.3
+
+  crystar:
+    git: https://github.com/naqvis/crystar.git
+    version: 0.3.1
+
+  db:
+    git: https://github.com/crystal-lang/crystal-db.git
+    version: 0.13.1
+
+  dexter:
+    git: https://github.com/luckyframework/dexter.git
+    version: 0.3.4
+
+  exception_page:
+    git: https://github.com/crystal-loot/exception_page.git
+    version: 0.5.0
+
+  habitat:
+    git: https://github.com/luckyframework/habitat.git
+    version: 0.4.9
+
+  html5:
+    git: https://github.com/naqvis/crystal-html5.git
+    version: 0.5.1
+
+  jwt:
+    git: https://github.com/crystal-community/jwt.git
+    version: 1.6.1
+
+  lucky:
+    git: https://github.com/luckyframework/lucky.git
+    version: 1.5.0
+
+  lucky_cache:
+    git: https://github.com/luckyframework/lucky_cache.git
+    version: 0.2.0
+
+  lucky_env:
+    git: https://github.com/luckyframework/lucky_env.git
+    version: 0.3.0
+
+  lucky_flow:
+    git: https://github.com/luckyframework/lucky_flow.git
+    version: 0.10.2
+
+  lucky_router:
+    git: https://github.com/luckyframework/lucky_router.git
+    version: 0.6.3
+
+  lucky_task:
+    git: https://github.com/luckyframework/lucky_task.git
+    version: 0.3.0
+
+  lucky_template:
+    git: https://github.com/luckyframework/lucky_template.git
+    version: 0.2.0
+
+  openssl_ext:
+    git: https://github.com/spider-gazelle/openssl_ext.git
+    version: 2.11.0
+
+  pg:
+    git: https://github.com/will/crystal-pg.git
+    version: 0.29.0
+
+  pulsar:
+    git: https://github.com/luckyframework/pulsar.git
+    version: 0.2.3
+
+  selenium:
+    git: https://github.com/crystal-loot/selenium.cr.git
+    version: 0.12.1
+
+  shell-table:
+    git: https://github.com/luckyframework/shell-table.cr.git
+    version: 0.9.3
+
+  splay_tree_map:
+    git: https://github.com/wyhaines/splay_tree_map.cr.git
+    version: 1.0.0
+
+  webdrivers:
+    git: https://github.com/crystal-loot/webdrivers.cr.git
+    version: 0.4.5
+
+  webless:
+    git: https://github.com/crystal-loot/webless.git
+    version: 0.2.0
+
+  wordsmith:
+    git: https://github.com/luckyframework/wordsmith.git
+    version: 0.5.0
+
+  xpath2:
+    git: https://github.com/naqvis/crystal-xpath2.git
+    version: 0.2.0
+
